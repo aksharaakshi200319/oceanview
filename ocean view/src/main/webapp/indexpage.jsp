@@ -1,40 +1,4 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.sql.*" %>
-<%
-    String error = "";
-    // If the form is submitted
-    if ("POST".equalsIgnoreCase(request.getMethod())) {
-        String user = request.getParameter("username");
-        String pass = request.getParameter("password");
-
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            try (Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/ocean_view_db", "root", "")) {
-                // Securely check for the staff member
-                String sql = "SELECT * FROM staff WHERE username=? AND password=?";
-                PreparedStatement ps = con.prepareStatement(sql);
-                ps.setString(1, user);
-                ps.setString(2, pass);
-                
-                ResultSet rs = ps.executeQuery();
-                if (rs.next()) {
-                    session.setAttribute("user", user);
-                    response.sendRedirect("Dashboard.jsp");
-                    return; // Stop further execution
-                } else {
-                    error = "Invalid Username or Password";
-                }
-            }
-        } catch (Exception e) {
-            error = "Database Connection Error: " + e.getMessage();
-        }
-    }
-    
-    // Handle Logout
-    if (request.getParameter("logout") != null) {
-        session.invalidate();
-    }
-%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -61,15 +25,18 @@
         <h1 class="brand-title">Ocean View</h1>
         <p class="text-white-50 mb-5">Resort Management System</p>
         
-        <%-- Validation Message --%>
-        <% if(!error.isEmpty()) { %>
+        <%-- Validation Message from Servlet --%>
+        <% 
+            String error = (String) request.getAttribute("error");
+            if(error != null && !error.isEmpty()) { 
+        %>
             <div class="alert alert-danger py-2" style="font-size: 0.8rem; background: rgba(220, 53, 69, 0.2); color: #ff8686; border: none;">
                 <%= error %>
             </div>
         <% } %>
 
-        <%-- Note: form action is now blank so it submits to itself for processing --%>
-        <form action="" method="POST" class="text-start">
+        <%-- Updated form action to point to the Servlet context --%>
+        <form action="${pageContext.request.contextPath}/index" method="POST" class="text-start">
             <div class="mb-4">
                 <label class="small ms-2">Username</label>
                 <input type="text" name="username" class="form-control form-control-custom" placeholder="Staff ID" required>

@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.sql.*, java.time.*, java.time.temporal.ChronoUnit" %>
+<%-- No need for SQL imports here anymore! --%>
 <% if (session.getAttribute("user") == null) { response.sendRedirect("indexpage.jsp"); return; } %>
 <!DOCTYPE html>
 <html>
@@ -13,31 +13,21 @@
     <div class="col-md-6 mx-auto no-print">
         <div class="card p-4 shadow mb-4">
             <h3>Invoice Generator</h3>
-            <form class="d-flex gap-2">
+            <%-- Make sure action points to your Servlet --%>
+            <form action="Billing" method="GET" class="d-flex gap-2">
                 <input type="text" name="search_id" class="form-control" placeholder="Enter Reservation ID" required>
                 <button class="btn btn-dark">Generate</button>
             </form>
         </div>
     </div>
 
-    <% 
-        String resId = request.getParameter("search_id");
-        if(resId != null) {
-            try {
-                Class.forName("com.mysql.cj.jdbc.Driver");
-                try (Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/ocean_view_db", "root", "");
-                     PreparedStatement ps = con.prepareStatement("SELECT * FROM reservations WHERE res_id=?")) {
-                    ps.setString(1, resId);
-                    ResultSet rs = ps.executeQuery();
-                    if(rs.next()) {
-                        LocalDate cin = rs.getDate(6).toLocalDate();
-                        LocalDate cout = rs.getDate(7).toLocalDate();
-                        long nights = ChronoUnit.DAYS.between(cin, cout);
-                        if(nights < 1) nights = 1;
-                        
-                        double rate = rs.getString(5).equalsIgnoreCase("Suite") ? 350 : (rs.getString(5).equalsIgnoreCase("Deluxe") ? 200 : 100);
-                        double total = nights * rate;
-    %>
+    <%-- Error Message --%>
+    <% if(request.getAttribute("error") != null) { %>
+        <div class="alert alert-warning col-md-6 mx-auto"><%= request.getAttribute("error") %></div>
+    <% } %>
+
+    <%-- Success: Display Invoice --%>
+    <% if(request.getAttribute("found") != null) { %>
         <div class="col-md-8 mx-auto card p-5 shadow border-top border-warning border-5">
             <div class="text-center mb-4">
                 <h1 style="color: #c5a059;">Ocean View Resort</h1>
@@ -45,24 +35,35 @@
             </div>
             <hr>
             <div class="row">
-                <div class="col-6"><p><b>Guest:</b> <%=rs.getString(2)%></p><p><b>Room:</b> <%=rs.getString(5)%></p></div>
-                <div class="col-6 text-end"><p><b>Receipt #:</b> <%=rs.getString(1)%></p><p><b>Date:</b> <%=LocalDate.now()%></p></div>
+                <div class="col-6">
+                    <p><b>Guest:</b> <%= request.getAttribute("guestName") %></p>
+                    <p><b>Room:</b> <%= request.getAttribute("roomType") %></p>
+                </div>
+                <div class="col-6 text-end">
+                    <p><b>Receipt #:</b> <%= request.getAttribute("resData") %></p>
+                    <p><b>Date:</b> <%= java.time.LocalDate.now() %></p>
+                </div>
             </div>
             <table class="table mt-4">
-                <tr class="table-light"><td>Stay Duration</td><td class="text-end"><%=nights%> Nights</td></tr>
-                <tr class="table-light"><td>Nightly Rate</td><td class="text-end">$<%=String.format("%.2f", rate)%></td></tr>
-                <tr class="h3"><td>Total Due</td><td class="text-end text-success">$<%=String.format("%.2f", total)%></td></tr>
+                <tr class="table-light">
+                    <td>Stay Duration</td>
+                    <td class="text-end"><%= request.getAttribute("nights") %> Nights</td>
+                </tr>
+                <tr class="table-light">
+                    <td>Nightly Rate</td>
+                    <td class="text-end">$<%= String.format("%.2f", (Double)request.getAttribute("rate")) %></td>
+                </tr>
+                <tr class="h3">
+                    <td>Total Due</td>
+                    <td class="text-end text-success">$<%= String.format("%.2f", (Double)request.getAttribute("total")) %></td>
+                </tr>
             </table>
             <div class="mt-5 text-center no-print">
                 <button onclick="window.print()" class="btn btn-success px-5">Print Invoice</button>
                 <a href="Dashboard.jsp" class="btn btn-link">Back to Home</a>
             </div>
         </div>
-    <%              } else { out.print("<div class='alert alert-warning col-md-6 mx-auto'>Reservation ID not found.</div>"); }
-                }
-            } catch(Exception e) { out.print("<div class='alert alert-danger'>" + e.getMessage() + "</div>"); }
-        }
-    %>
+    <% } %>
 </div>
 </body>
 </html>
